@@ -82,7 +82,7 @@ def select_references(scored, obs_q, k, weighting='distance', distance_power=2.)
     return selected
 
 
-def allocate(demand, periods, obs_q, actual_leads, planned_leads, references, cfg, M=200, seed=42, include_delays=True, exact=False):
+def allocate(demand, periods, obs_q, actual_leads, planned_leads, references, cfg, M=200, seed=42, include_delays=True, exact=False, loss_evaluator=None):
     """Coalition game: replace order decisions and delay realizations separately.
     All agents share same demand path. For each reference, Shapley telescopes to
     loss(reference orders, planned lead) - loss(observed orders, actual lead).
@@ -95,6 +95,8 @@ def allocate(demand, periods, obs_q, actual_leads, planned_leads, references, cf
     labels=[f'Order {i+1} (t={periods[i]})' if kind=='order' else f'Delay {i+1} (t={periods[i]})' for kind,i in players]
     if not players:
         return pd.DataFrame(columns=['factor','type','order_index','contribution','se']), {'gap':0.,'residual':0.,'cache_size':0,'n_players':0,'by_reference':[]}
+    order_ids=np.asarray(active_orders,int)
+    delay_ids=np.asarray(active_delays,int)
     n_players=len(players)
     if exact and n_players>10:raise ValueError('Exact enumeration supports at most 10 changing factors.')
     weighted_phi=np.zeros(n_players)
@@ -107,11 +109,20 @@ def allocate(demand, periods, obs_q, actual_leads, planned_leads, references, cf
             if mask not in cache:
                 q=np.array(obs_q,dtype=int,copy=True)
                 leads=np.array(actual_leads,dtype=int,copy=True)
-                for j,(kind,i) in enumerate(players):
-                    if mask & (1<<j):
-                        if kind=='order':q[i]=ref_q[i]
-                        else:leads[i]=planned_leads[i]
-                cache[mask]=simulate(demand,periods,q,leads,cfg)['loss']
+                if loss_evaluator is None:
+                    for j,(kind,i) in enumerate(players):
+                        if mask & (1<<j):
+                            if kind=='order':q[i]=ref_q[i]
+                            else:leads[i]=planned_leads[i]
+                else:
+                    bits = np.unpackbits(np.frombuffer(mask.to_bytes((n_players+7)//8, 'little'),dtype=np.uint8),
+                                         count=n_players,bitorder='little').astype(bool)
+                    iq=order_ids[bits[:len(order_ids)]]
+                    il=delay_ids[bits[len(order_ids):]]
+                    q[iq]=ref_q[iq]
+                    leads[il]=planned_leads[il]
+                cache[mask]=(loss_evaluator(q,leads) if loss_evaluator is not None else
+                             simulate(demand,periods,q,leads,cfg)['loss'])
             return cache[mask]
         if exact:
             from math import factorial

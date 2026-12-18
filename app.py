@@ -5,8 +5,11 @@ import streamlit as st
 import altair as alt
 from engine import Config, simulate, generate_references, select_references, allocate
 
-st.set_page_config(page_title='Inventory Decision Attribution',page_icon='📦',layout='wide')
-st.sidebar.title('Navigation')
+st.set_page_config(page_title='Inventory lab · v6',page_icon='📦',layout='wide')
+from workspace import show
+if show():
+    st.stop()
+st.sidebar.title('Version 5 tools')
 page=st.sidebar.radio('Go to', ['Analysis dashboard', 'Inventory policy simulation', 'Methodology & computation'], key='app_page')
 if page == 'Inventory policy simulation':
     from policy_simulation_page import show_policy_simulation
