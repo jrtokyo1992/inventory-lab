@@ -1,4 +1,4 @@
-# Inventory lab · Version 6
+# Inventory lab · Version 6.1
 
 A Streamlit research app for one product at one location. One chronological CSV, one objective and three analyses. The included 560-period demonstration is synthetic. The app places no actual orders.
 
@@ -13,7 +13,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-For an existing deployment copy the extracted **contents** to the directory already containing the deployed app.py. Include the new workspace.py, history.py and decisions.py along with the updated engine.py, app.py, requirements.txt and all other modules. Keep the hidden .streamlit folder for the theme. Exclude local .venv folders, private records and credentials. Verify the sidebar says VERSION 6. For confidential records, use an authorized environment. Uploaded histories are held in the active Streamlit session. Reloading the browser may end the session.
+For an existing deployment copy the extracted **contents** to the directory already containing the deployed app.py. Keep all the Python modules included here together, including policy_simulation_engine.py for forecasting. Keep the hidden .streamlit folder for the theme. Exclude local .venv folders, private records and credentials. Verify the sidebar says VERSION 6.1. For confidential records, use an authorized environment. Uploaded histories are held in the active Streamlit session. Reloading the browser may end the session.
 
 ## First run
 
@@ -21,7 +21,7 @@ For an existing deployment copy the extracted **contents** to the directory alre
 2. Compare two forecast policies under **Policy risk**. Use the same windows for all comparisons. The empirical exceedance rate is the share of windows with stockout frequency strictly above your limit.
 3. Under **Root causes**, choose both endpoints, then explain the gap. Include the original order date when investigating a delay. Pre-window commitments are frozen. Positive contributions mean modeled reductions in loss. The best searched benchmark uses hindsight.
 4. Under **Learn an order policy**, train and evaluate against a forecast rule. Check stockouts and inventory as well as the weighted score. Under **Next review**, edit current stock, recent sales and incoming deliveries. A zero quantity is valid. The suggestion updates without retraining.
-5. **Methods** explains assumptions, calculations and model limits. **Version 5 tools** keeps the previous independent workflows for replication. See VERSION_5.md for historical documentation.
+5. **Methods** explains assumptions, calculations and model limits.
 
 ## File format
 
@@ -56,8 +56,7 @@ With 14 lags and a two-period lead, the app requires at least 120 training perio
 
 ```sh
 python -m unittest -v test_unified
-python test_policy_engine.py
-python test_v5_charts.py
+python -m unittest -v test_workspace
 ```
 
 The new tests cover ledger validation, partial estimates, pre-window commitments, delays, loss reconciliation, order timing, matched policy trials, the size screen, quantity limits and separation between learning and holdout periods.

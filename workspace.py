@@ -417,10 +417,6 @@ Adam updates the coefficients. The seed is 42. The learned policy stays frozen d
 ### Data sufficiency
 
 For sales context $W$ the default screen requires at least $\max(120,W+30I+2L)$ training periods and $\max(30,10I,2H)$ later periods for testing, both with positive total demand. These are product design heuristics. Repeated episodes reuse the same history and do not add independent observations. Include relevant seasonal cycles, high-demand periods and delay conditions in your review. If you tune using the holdout, reserve a fresh future period before relying on the result.
-
-### Reproducing Version 5
-
-The sidebar retains the standalone tools and their own settings. The original simulator counts intervening periods, so set its lead to the shared lead minus one. Its first order follows the first test demand, and it restarts without pending orders. The new shared workflow reviews before that first demand and carries in commitments. The standalone methodology covers the older pages.
 """)
 
 
@@ -428,8 +424,10 @@ def show():
     init()
     p=st.session_state.project
     st.sidebar.title('Inventory lab')
-    st.sidebar.caption('VERSION 6   /   SINGLE PRODUCT')
-    section=st.sidebar.radio('Shared workspace',PAGES+['Version 5 tools'],key='section')
+    st.sidebar.caption('VERSION 6.1   /   SINGLE PRODUCT')
+    if st.session_state.get('section', PAGES[0]) not in PAGES:
+        st.session_state.section = PAGES[0]
+    section=st.sidebar.radio('Shared workspace',PAGES,key='section')
     # Keep widgets owned by inactive sections alive through Streamlit's cleanup.
     for key in list(st.session_state):
         risk_control = key.startswith(('p0_','p1_','p2_','p3_','p4_','nruns')) or key in ('count','horizon')
@@ -438,8 +436,6 @@ def show():
         if ((risk_control and section!=PAGES[1]) or (rl_control and section!=PAGES[3])
                 or (cause_control and section!=PAGES[2])):
             st.session_state[key]=st.session_state[key]
-    if section=='Version 5 tools':
-        return False
     r=p['rules']
     st.sidebar.divider()
     st.sidebar.markdown('**Active objective**')
@@ -450,4 +446,3 @@ def show():
     if section!='History & objective':
         st.sidebar.button('Edit history or objective',on_click=switch,args=(PAGES[0],))
     dict(zip(PAGES,[home,risks,causes,learn,methods]))[section](p)
-    return True

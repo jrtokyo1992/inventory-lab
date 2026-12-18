@@ -1,5 +1,4 @@
 """Counterfactual inventory evaluation and Shapley allocation (single SKU/location)."""
-import itertools
 from dataclasses import dataclass
 import numpy as np
 import pandas as pd
@@ -42,29 +41,6 @@ def simulate(demand, order_periods, quantities, leads, cfg: Config):
     inv = float(df.ending_inventory.mean())
     holding = inv / avg_d
     return {'loss':cfg.weight*oos+(1-cfg.weight)*holding,'stockout_rate':oos,'avg_inventory':inv,'normalized_inventory':holding,'trajectory':df}
-
-
-def generate_references(demand, periods, obs_q, planned_leads, cfg, n_candidates=300, keep=8, seed=42):
-    """Best-found feasible policies, NOT a global optimum. Optimization assumes planned leads."""
-    rng = np.random.default_rng(seed)
-    obs_q = np.asarray(obs_q, dtype=int)
-    low, high = cfg.q_min, cfg.q_max
-    candidates = {tuple(np.clip(obs_q, low, high))}
-    expected = np.asarray([np.sum(demand[t:min(len(demand), t + max(1, int(np.median(np.diff(periods))) if len(periods)>1 else 4))]) for t in periods])
-    for base in (expected, expected*0.8, expected*1.2, np.full(len(periods),np.mean(demand)*max(1,np.median(np.diff(periods)) if len(periods)>1 else 4))):
-        candidates.add(tuple(np.clip(np.rint(base),low,high).astype(int)))
-    for _ in range(n_candidates):
-        mode = rng.integers(0,3)
-        if mode == 0: q=obs_q + rng.normal(0,max(3,np.mean(demand)*2),len(obs_q))
-        elif mode == 1: q=expected * rng.uniform(.6,1.4) + rng.normal(0,max(2,np.mean(demand)*.5),len(obs_q))
-        else: q=rng.uniform(low,high,len(obs_q))
-        candidates.add(tuple(np.clip(np.rint(q),low,high).astype(int)))
-    scored=[]
-    for candidate in candidates:
-        y=simulate(demand,periods,candidate,planned_leads,cfg)['loss']
-        scored.append((y,candidate))
-    scored.sort(key=lambda z:z[0])
-    return scored[:keep]
 
 
 def select_references(scored, obs_q, k, weighting='distance', distance_power=2.):
